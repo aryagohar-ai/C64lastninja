@@ -11,7 +11,7 @@
 const STAGES = [
   {
     name: 'THE ASHEN PLAINS', music: 's1',
-    story: ['KUROKAGE\'S RAIDERS BURNED', 'THE MOUNTAIN SHRINE.', 'ONE NINJA SURVIVED.', 'CROSS THE PLAINS. FIND A KEY.'],
+    story: ['THE SHRINE BURNS BEHIND YOU.', 'YOUR MASTER\'S LAST WORDS:', '"RECLAIM THE FIVE SCROLLS."', 'CROSS THE ASHEN PLAINS. SURVIVE.'],
     pal: { f1: 8, f2: 9, path: 12, wt: 12, wl: 11, wr: 15, bush: 9, bushT: 8, water: 6, waterHi: 14, accent: 7 },
     start: { room: 'a', x: 2.5, y: 4.5 },
     rooms: {
@@ -32,7 +32,7 @@ const STAGES = [
   },
   {
     name: 'THE WHISPERING FOREST', music: 's2',
-    story: ['THE FOREST PATH IS CUT', 'BY A DEEP RAVINE.', 'A WOODCUTTER\'S ROPE', 'MAY STILL BE IN HIS HUT.'],
+    story: ['THE TREES REMEMBER BLOOD.', 'AN OLD WOODCUTTER\'S HUT', 'MAY HOLD A ROPE TO CROSS', 'THE RAVINE. THE FOREST WATCHES.'],
     pal: { f1: 5, f2: 5, path: 9, wt: 13, wl: 5, wr: 9, bush: 5, bushT: 13, water: 6, waterHi: 3, accent: 13 },
     start: { room: 'a', x: 1.5, y: 4.5 },
     rooms: {
@@ -52,7 +52,7 @@ const STAGES = [
   },
   {
     name: 'GARDEN OF THE MOON GATE', music: 's3',
-    story: ['THE SHOGUN\'S GARDENS.', 'ARCHERS WATCH THE PATHS.', 'THE CATACOMBS BELOW ARE', 'DARK. YOU WILL NEED LIGHT.'],
+    story: ['BEAUTY HIDES DEATH.', 'ARCHERS LINE THE MOONLIT WALLS.', 'BENEATH THESE GARDENS LIE', 'THE CATACOMBS. BRING LIGHT.'],
     pal: { f1: 5, f2: 5, path: 15, wt: 10, wl: 2, wr: 8, bush: 5, bushT: 13, water: 6, waterHi: 14, accent: 10 },
     start: { room: 'a', x: 1.5, y: 4.5 },
     rooms: {
@@ -73,7 +73,7 @@ const STAGES = [
   },
   {
     name: 'THE CATACOMBS', music: 's4',
-    story: ['BENEATH THE PALACE LIE', 'THE CATACOMBS OF THE DEAD.', 'MIND THE PITS AND SPIKES.', 'THE WAY OUT IS LOCKED.'],
+    story: ['THE DEAD DO NOT REST HERE.', 'BONES WALK THE DARKNESS.', 'TRAPS GUARD EVERY TURN.', 'FIND THE KEY. ESCAPE THE TOMB.'],
     pal: { f1: 11, f2: 12, path: 12, wt: 12, wl: 11, wr: 15, bush: 11, bushT: 12, water: 6, waterHi: 14, accent: 7 },
     start: { room: 'a', x: 1.5, y: 4.5 },
     rooms: {
@@ -94,7 +94,7 @@ const STAGES = [
   },
   {
     name: 'THE SHOGUN\'S KEEP', music: 's5',
-    story: ['YOU ARE INSIDE THE KEEP.', 'THE SANCTUM DOOR ANSWERS', 'ONLY TO THE JADE AMULET.', 'FIND IT, AND THE KEEP KEY.'],
+    story: ['THE HEART OF THE FORTRESS.', 'KUROKAGE\'S FINEST SAMURAI', 'GUARD THE JADE AMULET.', 'WITHOUT IT, THE SANCTUM STAYS SEALED.'],
     pal: { f1: 9, f2: 8, path: 7, wt: 10, wl: 2, wr: 8, bush: 2, bushT: 10, water: 6, waterHi: 14, accent: 7 },
     start: { room: 'a', x: 1.5, y: 4.5 },
     rooms: {
@@ -114,7 +114,7 @@ const STAGES = [
   },
   {
     name: 'THE HALL OF SHADOWS', music: 's6',
-    story: ['THE INNER HALL.', 'KUROKAGE WAITS WITH', 'THE STOLEN SCROLLS.', 'END THIS.'],
+    story: ['KUROKAGE AWAITS.', 'THE STOLEN SCROLLS LIE', 'BEHIND HIS THRONE.', 'FOR YOUR MASTER. FOR HONOR.'],
     pal: { f1: 4, f2: 6, path: 14, wt: 14, wl: 6, wr: 4, bush: 4, bushT: 14, water: 6, waterHi: 14, accent: 7 },
     start: { room: 'a', x: 1.5, y: 4.5 },
     rooms: {

@@ -87,6 +87,50 @@
   const say = (text, t) => { S.msg = { text, t: t || 3 }; };
   const rand = (a, b) => a + Math.random() * (b - a);
 
+  // ---------- particles ----------
+  const particles = [];
+  function spawnParticle(x, y, type) {
+    if (particles.length > 60) return;
+    const p = { x, y, type, life: 1, maxLife: 1 };
+    switch (type) {
+      case 'ember': p.vx = rand(-0.3, 0.3); p.vy = rand(-1.5, -0.6); p.maxLife = p.life = rand(0.6, 1.4); break;
+      case 'firefly': p.vx = rand(-0.4, 0.4); p.vy = rand(-0.3, 0.3); p.maxLife = p.life = rand(1.5, 3); p.phase = rand(0, 6.28); break;
+      case 'dust': p.vx = rand(-0.15, 0.15); p.vy = rand(-0.4, -0.1); p.maxLife = p.life = rand(1, 2.5); break;
+    }
+    particles.push(p);
+  }
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt * 20; p.y += p.vy * dt * 20;
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); }
+    }
+  }
+  function drawParticles() {
+    for (const p of particles) {
+      const a = Math.max(0, p.life / p.maxLife);
+      switch (p.type) {
+        case 'ember':
+          ctx.fillStyle = a > 0.5 ? C(7) : C(8);
+          ctx.globalAlpha = a * 0.9;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+          break;
+        case 'firefly':
+          ctx.fillStyle = C(7);
+          ctx.globalAlpha = (Math.sin(p.phase + S.t * 5) * 0.5 + 0.5) * a * 0.7;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+          break;
+        case 'dust':
+          ctx.fillStyle = C(15);
+          ctx.globalAlpha = a * 0.3;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+          break;
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function getRoom(id) {
     const k = S.stage + id;
     if (!rooms[k]) {
@@ -380,6 +424,7 @@
   }
   function update(dt) {
     S.t += dt;
+    updateParticles(dt);
     if (press.mute) Audio64.toggleMute();
     const tr = wantTrack();
     if (tr) Audio64.play(tr); else Audio64.stop();
@@ -433,14 +478,33 @@
 
   function drawFloorTile(r, pal, i, j) {
     const c = r.g[j][i], t = S.t;
-    if (c === ' ') { diamond(i, j, 0, '#000'); ctx.strokeStyle = '#262040'; ctx.lineWidth = 1; ctx.beginPath(); const a = PX(i, j), b = PX(i + 1, j), d = PX(i + 1, j + 1), e = PX(i, j + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.stroke(); return; }
+    if (c === ' ') {
+      diamond(i, j, 0, '#050010');
+      ctx.strokeStyle = '#1a1030'; ctx.lineWidth = 1; ctx.beginPath();
+      const a = PX(i, j), b = PX(i + 1, j), d = PX(i + 1, j + 1), e = PX(i, j + 1);
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.stroke();
+      for (let s = 0; s < 3; s++) {
+        const h = hash(i, j, s + 20), sx = (h % 80) / 100, sy = ((h >> 6) % 80) / 100;
+        const sp = PX(i + 0.1 + sx, j + 0.1 + sy);
+        const twinkle = Math.sin(S.t * 2 + s * 2.1 + i) * 0.5 + 0.5;
+        ctx.globalAlpha = twinkle * 0.6; ctx.fillStyle = C(1); ctx.fillRect(Math.round(sp[0]), Math.round(sp[1]), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
     if (c === '~' || c === 'o') {
       diamond(i, j, 0, C(pal.water));
+      const wShift = Math.sin(t * 1.2 + i * 0.7 + j * 0.5) * 0.08;
+      ctx.globalAlpha = 0.25; diamond(i, j, 0, C(pal.waterHi)); ctx.globalAlpha = 1;
       ctx.fillStyle = C(pal.waterHi);
-      for (let k = 0; k < 3; k++) {
-        const ph = (t * 0.8 + k * 0.33 + hash(i, j, k) % 7 * 0.13) % 1, p = PX(i + 0.2 + ph * 0.5, j + 0.2 + k * 0.25);
+      for (let k = 0; k < 4; k++) {
+        const ph = (t * 0.8 + k * 0.25 + hash(i, j, k) % 7 * 0.13) % 1, p = PX(i + 0.15 + ph * 0.6 + wShift, j + 0.15 + k * 0.2);
         ctx.fillRect(Math.round(p[0] - 3), Math.round(p[1]), 5, 1);
       }
+      ctx.fillStyle = C(1); ctx.globalAlpha = 0.15;
+      const sp = PX(i + 0.5 + Math.sin(t * 0.9 + j) * 0.15, j + 0.5);
+      ctx.fillRect(Math.round(sp[0] - 2), Math.round(sp[1]), 3, 1);
+      ctx.globalAlpha = 1;
       if (c === 'o') { const p = PX(i + 0.5, j + 0.5, 1); ell(p[0], p[1] + 1, 10, 5, C(11)); ell(p[0], p[1] - 1, 10, 5, C(12)); ell(p[0] - 1, p[1] - 2, 5, 2, C(15)); }
       return;
     }
@@ -514,9 +578,14 @@
       }
       case 'F': {
         box(i, j, 7, C(11), C(0), C(11), 0.25);
-        const f = Math.sin(S.t * 14 + i) * 1.5;
+        const f = Math.sin(S.t * 14 + i) * 1.5, f2 = Math.sin(S.t * 11 + j) * 1.2;
+        ctx.fillStyle = C(2); ctx.beginPath(); ctx.moveTo(p[0] - 5, p[1] - 8); ctx.lineTo(p[0] + 5, p[1] - 8); ctx.lineTo(p[0] + f * 0.8, p[1] - 21); ctx.fill();
         ctx.fillStyle = C(8); ctx.beginPath(); ctx.moveTo(p[0] - 4, p[1] - 8); ctx.lineTo(p[0] + 4, p[1] - 8); ctx.lineTo(p[0] + f, p[1] - 19); ctx.fill();
         ctx.fillStyle = C(7); ctx.beginPath(); ctx.moveTo(p[0] - 2, p[1] - 8); ctx.lineTo(p[0] + 2, p[1] - 8); ctx.lineTo(p[0] - f * .5, p[1] - 15); ctx.fill();
+        ctx.fillStyle = C(1); ctx.fillRect(Math.round(p[0] + f2), Math.round(p[1] - 14), 1, 2);
+        ctx.globalAlpha = 0.15; ctx.fillStyle = C(8);
+        ell(p[0], p[1] - 2, 14, 7, C(8));
+        ctx.globalAlpha = 1;
         break;
       }
       case 'G': {
@@ -638,12 +707,28 @@
     const r = S.rm, pal = STAGES[S.stage].pal;
     for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) drawFloorTile(r, pal, i, j);
     const list = [];
-    for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) if (SOLID.indexOf(r.g[j][i]) >= 0) list.push({ d: i + j + 1, f: () => drawTall(r, pal, i, j) });
+    for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) {
+      const ch = r.g[j][i];
+      if (SOLID.indexOf(ch) >= 0) list.push({ d: i + j + 1, f: () => drawTall(r, pal, i, j) });
+      if (ch === 'F' && Math.random() < 0.12) {
+        const fp = PX(i + 0.5, j + 0.5);
+        spawnParticle(fp[0] + rand(-3, 3), fp[1] - 18, 'ember');
+      }
+    }
+    if (S.stage === 1 && Math.random() < 0.02) {
+      const fp = PX(rand(1, 9), rand(1, 9));
+      spawnParticle(fp[0], fp[1] - 10, 'firefly');
+    }
+    if (S.stage === 3 && Math.random() < 0.03) {
+      const fp = PX(rand(1, 9), rand(1, 9));
+      spawnParticle(fp[0], fp[1] - 5, 'dust');
+    }
     r.items.forEach(it => list.push({ d: it.x + it.y, f: () => drawItem(it) }));
     r.en.forEach(e => list.push({ d: e.x + e.y, f: () => drawEnemy(e) }));
     r.proj.forEach(q => list.push({ d: q.x + q.y + 0.1, f: () => drawProj(q) }));
     list.push({ d: S.p.x + S.p.y, f: drawPlayer });
     list.sort((a, b) => a.d - b.d).forEach(o => o.f());
+    drawParticles();
     if (r.def.dark) {
       const p = S.p, sp = PX(p.x, p.y, 8);
       dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H);
@@ -684,10 +769,32 @@
   function overlay(title, lines, sub, tcol) {
     ctx.fillStyle = C(6); ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = C(0); ctx.fillRect(10, 10, W - 20, H - 20);
+    for (let k = 0; k < 3; k++) {
+      const bx = 11 + k, by = 11 + k;
+      ctx.strokeStyle = k === 0 ? C(14) : 'rgba(120,120,120,' + (0.3 - k * 0.1) + ')';
+      ctx.lineWidth = 1; ctx.strokeRect(bx, by, W - 2 * bx - 1, H - 2 * by - 1);
+    }
     drawTextC(ctx, title, 160, 28, tcol || C(7), 3, C(2));
     lines.forEach((l, k) => drawTextC(ctx, l, 160, 70 + k * 12, C(1), 1));
-    if (sub && Math.floor(S.t * 2) % 2 === 0) drawTextC(ctx, sub, 160, 168, C(13), 1);
+    if (sub && Math.floor(S.t * 2) % 2 === 0) drawTextC(ctx, sub, 160, 174, C(13), 1);
   }
+
+  const LORE = [
+    'THE KOGA CLAN GUARDED THE',
+    'FIVE SCROLLS OF SHADOW',
+    'ANCIENT TEXTS OF FORBIDDEN POWER.',
+    '',
+    'KUROKAGE, THE ROGUE SHOGUN,',
+    'RAIDED THE MOUNTAIN SHRINE',
+    'AT DAWN. THE MONKS FELL.',
+    'THE SCROLLS WERE TAKEN.',
+    '',
+    'ONLY ONE NINJA SURVIVED.',
+    'THE LAST SHADOW OF KOGA.',
+    '',
+    'YOUR PATH IS VENGEANCE.',
+    'YOUR DUTY IS THE SCROLLS.',
+  ];
 
   function drawTitle() {
     ctx.fillStyle = C(0); ctx.fillRect(0, 0, W, H);
@@ -695,16 +802,31 @@
       const y = 38 + k * 4 + Math.sin(S.t * 2 + k * 0.5) * 12;
       ctx.fillStyle = C([6, 14, 3, 1, 3, 14, 6][k % 7]); ctx.fillRect(0, Math.round(y), W, 2);
     }
-    ctx.fillStyle = C(0); ctx.fillRect(40, 30, 240, 78);
-    drawTextC(ctx, 'C64', 160, 36, C(7), 4, C(2));
-    drawTextC(ctx, 'NINJA', 160, 68, C(1), 5, C(6));
-    drawTextC(ctx, 'AN ISOMETRIC MARTIAL ARTS QUEST', 160, 118, C(14), 1);
-    human(48, 108, { body: C(6), legs: C(0), trim: C(2), head: C(0), mask: 1, s: 2.5, walk: Math.sin(S.t) > 0.5 ? S.t : 0 });
-    human(272, 108, { body: C(4), legs: C(0), trim: C(7), head: C(8), helm: 3, s: 2, flip: -1 });
-    const ctl = ['ARROWS / WASD  MOVE', 'SPACE  STRIKE     Z  THROW STAR', 'SHIFT / K  JUMP   E  USE ITEM', 'Q  CHANGE WEAPON  P  PAUSE  M  MUTE'];
-    ctl.forEach((l, k) => drawTextC(ctx, l, 160, 132 + k * 9, C(15), 1));
-    if (Math.floor(S.t * 2) % 2 === 0) drawTextC(ctx, 'PRESS ENTER TO START', 160, 176, C(13), 1);
-    drawTextC(ctx, '6 STAGES  1 SHOGUN', 160, 188, C(12), 1);
+    ctx.fillStyle = C(0); ctx.fillRect(40, 28, 240, 82);
+    drawTextC(ctx, 'C64', 160, 34, C(7), 4, C(2));
+    drawTextC(ctx, 'NINJA', 160, 66, C(1), 5, C(6));
+    const ninjaWalk = Math.sin(S.t) > 0.5 ? S.t : 0;
+    human(42, 106, { body: C(6), legs: C(0), trim: C(2), head: C(0), mask: 1, s: 2.5, walk: ninjaWalk });
+    human(278, 106, { body: C(4), legs: C(0), trim: C(7), head: C(8), helm: 3, s: 2, flip: -1, walk: Math.sin(S.t * 0.7) > 0.3 ? S.t * 0.6 : 0 });
+
+    const scrollY = ((S.t * 9) % (LORE.length * 11 + 60)) - 10;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(20, 112, 280, 48); ctx.clip();
+    LORE.forEach((l, k) => {
+      const ly = 118 + k * 10 - scrollY;
+      if (ly > 108 && ly < 165) {
+        const fade = Math.min(1, (165 - ly) / 20, (ly - 108) / 12);
+        ctx.globalAlpha = fade;
+        drawTextC(ctx, l, 160, ly, l === '' ? C(0) : C(14), 1);
+      }
+    });
+    ctx.globalAlpha = 1; ctx.restore();
+
+    if (Math.floor(S.t * 2) % 2 === 0) drawTextC(ctx, 'PRESS ENTER TO START', 160, 170, C(13), 1);
+    drawTextC(ctx, '6 STAGES  1 SHOGUN  0 MERCY', 160, 182, C(12), 1);
+
+    const ctl = 'WASD MOVE  SPACE STRIKE  Z STAR  SHIFT JUMP';
+    drawTextC(ctx, ctl, 160, 192, C(15), 1);
   }
 
   function render() {
@@ -716,13 +838,19 @@
         const st = STAGES[S.stage];
         overlay('STAGE ' + (S.stage + 1), st.story, 'PRESS ENTER', C(7));
         drawTextC(ctx, st.name, 160, 54, C(14), 1);
+        const swordX = 30 + Math.sin(S.t * 2) * 2;
+        ctx.fillStyle = C(1); ctx.fillRect(Math.round(swordX), 30, 8, 2);
+        ctx.fillStyle = C(2); ctx.fillRect(Math.round(swordX) - 2, 29, 2, 4);
+        const swordX2 = W - 38 - Math.sin(S.t * 2) * 2;
+        ctx.fillStyle = C(1); ctx.fillRect(Math.round(swordX2), 30, 8, 2);
+        ctx.fillStyle = C(2); ctx.fillRect(Math.round(swordX2) + 8, 29, 2, 4);
         break;
       }
       case 'clear':
         overlay('STAGE CLEAR', ['BONUS ' + S.bonus, 'SCORE ' + S.score, '', S.stage + 1 < STAGES.length ? 'NEXT: ' + STAGES[S.stage + 1].name : 'THE SHOGUN AWAITS...'], 'PRESS ENTER', C(13));
         break;
-      case 'over': overlay('GAME OVER', ['THE SHADOWS CLAIM YOU.', '', 'SCORE ' + S.score], 'PRESS ENTER', C(2)); break;
-      case 'win': overlay('VICTORY', ['KUROKAGE IS DEFEATED.', 'THE SCROLLS ARE SAFE.', '', 'FINAL SCORE ' + S.score, 'LIVES LEFT ' + S.lives], 'PRESS ENTER', C(7)); break;
+      case 'over': overlay('GAME OVER', ['THE SHADOWS CLAIM ANOTHER SOUL.', 'THE SCROLLS REMAIN IN DARKNESS.', 'THE KOGA CLAN IS NO MORE.', '', 'SCORE ' + S.score], 'PRESS ENTER', C(2)); break;
+      case 'win': overlay('VICTORY', ['KUROKAGE FALLS.', 'THE SCROLLS ARE RECLAIMED.', 'THE KOGA CLAN\'S HONOR IS RESTORED.', 'YOU VANISH INTO THE MIST.', '', 'FINAL SCORE ' + S.score, 'LIVES REMAINING ' + S.lives], 'PRESS ENTER', C(13)); break;
       default: {
         ctx.save();
         if (S.shake > 0) ctx.translate(Math.round(rand(-2, 2)), Math.round(rand(-1, 1)));
@@ -732,6 +860,7 @@
         if (S.mode === 'pause') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); drawTextC(ctx, 'PAUSED', 160, 90, C(7), 3, C(2)); }
       }
     }
+    for (let y = 0; y < H; y += 2) { ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, y, W, 1); }
   }
 
   // ---------- boot ----------
