@@ -1,0 +1,8 @@
+services:
+  c64ninja:
+    build: .
+    image: c64ninja:latest
+    container_name: c64ninja
+    ports:
+      - "8080:80"
+    restart: unless-stopped

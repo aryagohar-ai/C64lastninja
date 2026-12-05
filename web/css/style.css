@@ -1,0 +1,34 @@
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: #706deb; /* C64 light-blue border */
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+}
+#frame {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+#screen {
+  background: #000;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  box-shadow: 0 0 0 4px #2e2c9b;
+}
+#touch { display: none; }
+body.touch #touch { display: block; }
+#pad { position: fixed; left: 14px; bottom: 14px; width: 150px; height: 150px; }
+#btns { position: fixed; right: 14px; bottom: 14px; width: 170px; height: 220px; }
+#touch button {
+  position: absolute; border: 2px solid #fff; color: #fff;
+  background: rgba(0,0,0,.35); font: bold 14px monospace; border-radius: 10px;
+  touch-action: none;
+}
+#touch button.on { background: rgba(255,255,255,.35); }
+.d { width: 50px; height: 50px; }
+.up { left: 50px; top: 0; } .down { left: 50px; top: 100px; }
+.left { left: 0; top: 50px; } .right { left: 100px; top: 50px; }
+.b { width: 76px; height: 64px; }
+.fire { right: 0; bottom: 0; } .jump { right: 86px; bottom: 0; }
+.use { right: 0; top: 76px; } .wpn { right: 86px; top: 76px; }
+.thr { right: 86px; bottom: 74px; }
