@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06
 **Version:** 2 (supersedes `story-plan-2026-12-06.md`)
-**Status:** Proposal. M1 (story text) is implemented on branch `story/v2-m1`. M2 onward waits for approval.
+**Status:** Deployed 2026-12-06 on branch `full/deploy`. M1 to M7 are implemented. See section 9 for what was verified and what was not.
 
 ---
 
@@ -157,3 +157,20 @@ Four levels chosen on the title screen. Autoplay is allowed on Novice and Ronin 
 2. Act IV: is a fourth Act wanted now, or should it wait until after M5?
 3. Weapon table: are the numbers realistic enough, or should some stats be tuned for fun?
 4. Should M2–M7 run in one go, or pause after M3 for a playtest?
+
+## 9. Deployment status (2026-12-06)
+
+Implemented: M2 weapons (table, katana riposte, bleed, stagger, pull), M3 combat feel (timed parry, guard, stamina), M4 four difficulty levels with the title picker and autopilot rules, M5 graphics (backdrop with parallax, rain and fog, darkness, crouch and death frames, spirit figure), M6 Act IV with Kikuno, prisoners and the Bound Spirit, and M7 endings with prisoner allies.
+
+Verified:
+- 19 unit tests pass, including the weapon table, difficulty ordering, timed parry, NPC wiring, endings logic, item placement, and that no exit lands on a hazard.
+- Headless autopilot runs the full four-Act campaign to VICTORY in about 231 s of game time, with three seeds. The seeds gave the same result.
+
+Not verified:
+- Frame time (M5 target under 16 ms) was not measured.
+- The parry rate (M3 target of one in three) was not measured.
+- The honour ending was checked by unit test only. Autopilot never spares Kunitoki, so no playthrough reached it.
+- Visual judgement of the new art and lighting has not been done by a person.
+
+Autopilot fixes made during verification: unreachable items are skipped, arrivals never land on a hazard or inside an exit trigger, and exits trigger at 0.6 tiles so a stunned hero still leaves. Level-data fixes: a fragment and a nunchaku sat inside props, a tanto was inside a prop, the Act IV north gap led into gorge, and the north path was disconnected from the bridge.
+

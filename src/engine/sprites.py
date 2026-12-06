@@ -152,6 +152,18 @@ class SpriteBank:
         self.tiles["wood_floor"] = [self._make_base_tile((140, 92, 50), (98, 62, 32), (84, 52, 28), 10, bridge_detail)]
         self.tiles["trap"] = [self._make_base_tile((98, 84, 88), (64, 54, 58), (50, 42, 46), 10, trap_detail)]
 
+        def cave_detail(s, cx, cy):
+            for _ in range(8):
+                ox, oy = rng.randint(-14, 14), rng.randint(6, TILE_H - 6)
+                pygame.draw.line(s, (40, 38, 46), (cx + ox, cy + oy), (cx + ox + 3, cy + oy + 1), 1)
+
+        def gorge_detail(s, cx, cy):
+            for k in range(3):
+                pygame.draw.line(s, (60, 90, 130), (cx - 14 + k * 4, cy + 10 + k * 4), (cx + 6 + k * 4, cy + 14 + k * 4), 1)
+
+        self.tiles["cave"] = [self._make_base_tile((64, 62, 72), (40, 38, 46), (34, 32, 40), 12, cave_detail)]
+        self.tiles["gorge"] = [self._make_base_tile((18, 22, 34), (12, 14, 24), (10, 12, 20), 14, gorge_detail)]
+
         step_s = self._make_base_tile((42, 84, 148), (30, 58, 108), (24, 46, 88), 6)
         pygame.draw.ellipse(step_s, (132, 134, 142), (TILE_W // 2 - 11, 8, 24, 14))
         pygame.draw.ellipse(step_s, (164, 166, 176), (TILE_W // 2 - 9, 9, 18, 10))
@@ -448,6 +460,22 @@ class SpriteBank:
         pygame.draw.rect(frag, C64_BROWN, (5, 6, 14, 12), 1)
         self.items["fragment"] = frag
 
+        tanto = pygame.Surface((24, 24), pygame.SRCALPHA)
+        pygame.draw.line(tanto, (210, 214, 222), (6, 17), (18, 5), 3)
+        pygame.draw.line(tanto, C64_BROWN, (4, 19), (8, 15), 3)
+        self.items["tanto"] = tanto
+
+        kusa = pygame.Surface((24, 24), pygame.SRCALPHA)
+        pygame.draw.line(kusa, C64_BROWN, (5, 19), (12, 10), 2)
+        pygame.draw.arc(kusa, C64_LIGHT_GRAY, (10, 3, 12, 12), 3.5, 6.2, 2)
+        pygame.draw.circle(kusa, C64_GRAY, (19, 6), 3)
+        self.items["kusarigama"] = kusa
+
+        naga = pygame.Surface((24, 24), pygame.SRCALPHA)
+        pygame.draw.line(naga, C64_BROWN, (3, 21), (19, 5), 2)
+        pygame.draw.polygon(naga, (210, 214, 224), [(19, 5), (23, 1), (21, 8)])
+        self.items["naginata"] = naga
+
         seal = pygame.Surface((24, 24), pygame.SRCALPHA)
         pygame.draw.circle(seal, GOLD, (12, 12), 9, 3)
         pygame.draw.rect(seal, C64_RED, (9, 9, 6, 6))
@@ -463,6 +491,7 @@ class SpriteBank:
         "guardian": dict(body=(80, 92, 108), trim=GOLD, skin=(200, 164, 132), style="guard", weapon="spear", hood=(60, 70, 84)),
         "archer": dict(body=(60, 96, 60), trim=(120, 84, 50), skin=(216, 176, 144), style="archer", weapon="bow", hood=(44, 70, 44)),
         "warden": dict(body=(70, 78, 96), trim=GOLD, skin=(200, 164, 132), style="guard", weapon="naginata", hood=(52, 58, 74), boss=True),
+        "spirit": dict(body=(120, 160, 200), trim=(230, 242, 255), skin=(190, 206, 228), style="boss", weapon="naginata", hood=(80, 100, 140), boss=True),
         "kunitoki": dict(body=(140, 20, 28), trim=GOLD, skin=(200, 164, 132), style="boss", weapon="naginata", hood=(30, 24, 28), boss=True),
     }
 
@@ -473,7 +502,14 @@ class SpriteBank:
                 walk = [self._figure(cfg, fi, "walk", f) for f in range(4)]
                 attack = [self._figure(cfg, fi, "attack", f) for f in range(3)]
                 jump = [self._figure(cfg, fi, "jump", 0)]
-                self.figs[name][facing] = {"walk": walk, "attack": attack, "jump": jump}
+                # Crouch: the standing walk pose squashed toward the ground.
+                base = walk[0]
+                cw, ch = base.get_width(), int(base.get_height() * 0.72)
+                crouch = [pygame.transform.smoothscale(base, (cw, ch))]
+                # Death: three frames of the body toppling over (30, 60, 90 degrees).
+                death = [pygame.transform.rotate(base, ang) for ang in (-30, -60, -90)]
+                self.figs[name][facing] = {"walk": walk, "attack": attack, "jump": jump,
+                                           "crouch": crouch, "death": death}
 
     def figure(self, name: str, facing: str, action: str, frame: int) -> pygame.Surface:
         anim = self.figs[name][facing][action]

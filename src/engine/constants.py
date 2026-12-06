@@ -35,44 +35,57 @@ C64_LIGHT_BLUE = (112, 124, 224)
 C64_LIGHT_GRAY = (176, 176, 188)
 GOLD = (255, 208, 64)
 
-# Weapon definitions: name, damage, range (in grid units), cooldown (sec), speed_mult, honor_lethal
+# Weapon definitions, modelled on how each weapon is handled in practice.
+#   damage    per hit           cooldown  seconds between swings
+#   range     grid tiles         honor_bonus  Bushido honor for a killing blow
+#   lethal    katana/tanto/naginata cut to death: costs honor against unarmed foes
+#   bleed     (chance, dps, secs)  stagger  seconds a blunt hit staggers the target
+#   pull      tiles dragged toward the wielder (kusarigama chain)
+#   riposte   a parry opens a double-damage counter-strike
 WEAPONS = {
     "unarmed": {
-        "name": "Unarmed",
-        "damage": 20,
-        "range": 1.35,
-        "cooldown": 0.22,
-        "honor_bonus": 6,
-        "lethal": False,
-        "color": C64_LIGHT_GRAY,
+        "name": "Tegatana", "damage": 12, "range": 1.2, "cooldown": 0.25,
+        "honor_bonus": 6, "lethal": False, "color": C64_LIGHT_GRAY,
+        "bleed": None, "stagger": 0.15, "pull": 0.0, "riposte": False,
+    },
+    "tanto": {
+        "name": "Tanto", "damage": 18, "range": 1.3, "cooldown": 0.20,
+        "honor_bonus": 3, "lethal": True, "color": C64_LIGHT_GRAY,
+        "bleed": (0.5, 3.0, 2.5), "stagger": 0.0, "pull": 0.0, "riposte": False,
+    },
+    "kusarigama": {
+        "name": "Kusarigama", "damage": 22, "range": 2.2, "cooldown": 0.45,
+        "honor_bonus": 4, "lethal": False, "color": C64_GRAY,
+        "bleed": None, "stagger": 0.2, "pull": 0.9, "riposte": False,
     },
     "nunchaku": {
-        "name": "Nunchaku",
-        "damage": 28,
-        "range": 1.55,
-        "cooldown": 0.18,
-        "honor_bonus": 4,
-        "lethal": False,
-        "color": C64_ORANGE,
+        "name": "Nunchaku", "damage": 20, "range": 1.4, "cooldown": 0.22,
+        "honor_bonus": 4, "lethal": False, "color": C64_ORANGE,
+        "bleed": None, "stagger": 0.25, "pull": 0.0, "riposte": False,
     },
     "bo_staff": {
-        "name": "Bo Staff",
-        "damage": 34,
-        "range": 2.10,
-        "cooldown": 0.28,
-        "honor_bonus": 4,
-        "lethal": False,
-        "color": C64_BROWN,
+        "name": "Bo Staff", "damage": 24, "range": 2.2, "cooldown": 0.32,
+        "honor_bonus": 4, "lethal": False, "color": C64_BROWN,
+        "bleed": None, "stagger": 0.35, "pull": 0.0, "riposte": False,
     },
     "katana": {
-        "name": "Katana",
-        "damage": 50,
-        "range": 1.80,
-        "cooldown": 0.26,
-        "honor_bonus": 2,
-        "lethal": True,
-        "color": C64_CYAN,
+        "name": "Katana", "damage": 42, "range": 1.7, "cooldown": 0.40,
+        "honor_bonus": 2, "lethal": True, "color": C64_CYAN,
+        "bleed": (0.35, 4.0, 3.0), "stagger": 0.0, "pull": 0.0, "riposte": True,
     },
+    "naginata": {
+        "name": "Naginata", "damage": 38, "range": 2.6, "cooldown": 0.50,
+        "honor_bonus": 3, "lethal": True, "color": C64_LIGHT_GRAY,
+        "bleed": (0.3, 3.0, 2.0), "stagger": 0.0, "pull": 0.0, "riposte": False,
+    },
+}
+
+# Difficulty levels (M4). Chosen on the title screen with keys 1-4.
+DIFFICULTY = {
+    "novice":  {"name": "Novice",  "parry_window": 0.40, "dmg_mult": 0.6, "windup_mult": 0.8, "autoplay": True},
+    "ronin":   {"name": "Ronin",   "parry_window": 0.30, "dmg_mult": 1.0, "windup_mult": 1.0, "autoplay": True},
+    "shinobi": {"name": "Shinobi", "parry_window": 0.22, "dmg_mult": 1.3, "windup_mult": 1.0, "autoplay": False},
+    "shogun":  {"name": "Shogun",  "parry_window": 0.16, "dmg_mult": 1.6, "windup_mult": 0.8, "autoplay": False},
 }
 
 # Direction vectors in grid space (col, row)

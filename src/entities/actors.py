@@ -87,6 +87,11 @@ class Player:
         self.step_timer = 0.0
         self.moving = False
         self.in_combat = False
+        self.max_stamina = 100.0
+        self.stamina = 100.0
+        self.blocking = False
+        self.stun = 0.0       # seconds unable to attack or block after a guard breaks
+        self.riposte = 0.0    # seconds during which the next blow is a double-damage counter
 
     def cycle_weapon(self):
         idx = self.weapons_owned.index(self.equipped_weapon)
@@ -115,8 +120,15 @@ class Player:
         prog = 1.0 - self.attack_timer / self.attack_total
         return 0 if prog < 0.3 else (1 if prog < 0.6 else 2)
 
+    def can_act(self) -> bool:
+        return self.stun <= 0
+
     def update_physics(self, dt: float, moving: bool):
         self.moving = moving
+        if self.stun > 0:
+            self.stun = max(0.0, self.stun - dt)
+        if self.riposte > 0:
+            self.riposte = max(0.0, self.riposte - dt)
         if self.attack_timer > 0:
             self.attack_timer = max(0.0, self.attack_timer - dt)
         if self.invuln_timer > 0:
@@ -153,8 +165,13 @@ class Enemy:
         "guardian": {"name": "Temple Guardian", "hp": 55, "speed": 1.6, "damage": 14, "range": 1.45, "armed": True, "score": 250, "parry": 0.6, "windup": 0.6},
         "archer": {"name": "Ashigaru Archer", "hp": 24, "speed": 1.7, "damage": 8, "range": 7.0, "armed": True, "score": 220, "ranged": True, "parry": 0.0, "windup": 0.55},
         "warden": {"name": "Iron Warden", "hp": 120, "speed": 1.8, "damage": 16, "range": 1.55, "armed": True, "score": 600, "parry": 0.5, "windup": 0.6, "boss": True},
+        "spirit": {"name": "Bound Spirit", "hp": 200, "speed": 2.0, "damage": 20, "range": 1.7, "armed": True, "score": 1500, "parry": 0.0, "windup": 0.55, "boss": True},
         "kunitoki": {"name": "Shogun Kunitoki", "hp": 170, "speed": 2.2, "damage": 18, "range": 1.60, "armed": True, "score": 1000, "parry": 0.45, "windup": 0.5, "boss": True},
     }
+
+    # Set from the chosen difficulty (see Game.set_difficulty).
+    PARRY_WINDOW = 0.30
+    WINDUP_MULT = 1.0
 
     def __init__(self, kind: str, col: float, row: float):
         st = self.STATS[kind]
@@ -173,7 +190,10 @@ class Enemy:
         self.score_value = st["score"]
         self.ranged = st.get("ranged", False)
         self.parry_chance = st["parry"]
-        self.windup_time = st["windup"]
+        self.windup_time = st["windup"] * Enemy.WINDUP_MULT
+        self.bleed_t = 0.0
+        self.bleed_dps = 0.0
+        self.yielded = False  # a spared boss stops fighting
         self.is_boss = st.get("boss", False)
         self.facing = "SW"
         self.attack_cd = 0.0
@@ -195,19 +215,26 @@ class Enemy:
     def guarding(self) -> bool:
         return self.windup > 0
 
+    def in_parry_window(self) -> bool:
+        """True while a telegraphed strike is close enough that a blow now parries it."""
+        return 0.0 < self.windup <= Enemy.PARRY_WINDOW and self.stagger <= 0
+
     def try_parry(self) -> bool:
-        """Called when the player's blow connects. Returns True if the blow was parried."""
-        if self.windup > 0 and self.stagger <= 0:
-            if self._parry_roll():
-                self.windup = 0.0
-                self.stagger = 0.75
-                self.attack_cd = 0.9
-                self.events.append("parry")
-                return True
+        """A player blow that lands inside the parry window parries the strike."""
+        if self.in_parry_window():
+            self.windup = 0.0
+            self.stagger = 0.75
+            self.attack_cd = 0.9
+            self.events.append("parry")
+            return True
         return False
 
-    def _parry_roll(self) -> bool:
-        return random.random() < self.parry_chance
+    def apply_bleed(self, chance: float, dps: float, secs: float) -> bool:
+        if random.random() < chance:
+            self.bleed_t = max(self.bleed_t, secs)
+            self.bleed_dps = max(self.bleed_dps, dps)
+            return True
+        return False
 
     def _update_phase(self):
         if not self.is_boss:
@@ -227,6 +254,13 @@ class Enemy:
 
     def update(self, dt: float, player: Player, is_walkable_fn) -> int:
         """Advance AI. Returns damage dealt to the player this frame (0 if none)."""
+        if self.bleed_t > 0:
+            self.bleed_t = max(0.0, self.bleed_t - dt)
+            self.hp -= self.bleed_dps * dt
+            if self.bleed_t <= 0:
+                self.bleed_dps = 0.0
+        if self.yielded:
+            return 0
         if self.hit_flash > 0:
             self.hit_flash = max(0.0, self.hit_flash - dt)
         if self.attack_cd > 0:
@@ -325,3 +359,72 @@ class Enemy:
         if self.attacking > 0 or self.windup > 0:
             return "attack"
         return "walk"
+
+
+class Npc:
+    """A talkable character. `lines` is shown in order; `choice` offers a yes/no decision."""
+
+    def __init__(self, kind: str, col: float, row: float, name: str, lines: list[str], choice=None):
+        self.kind = kind
+        self.col = col
+        self.row = row
+        self.name = name
+        self.lines = lines
+        self.choice = choice   # (prompt, flag_yes, honor_yes, flag_no, honor_no) or None
+        self.talked = False
+        self.freed = False     # prisoners: set once freed
+
+
+class Ally:
+    """A freed prisoner who follows the player and fights the nearest enemy.
+
+    Allies are not attacked by enemies: they draw the blows of the enemies they
+    engage, but enemies only strike the player (kept simple on purpose).
+    """
+
+    def __init__(self, name: str, col: float, row: float):
+        self.name = name
+        self.kind = "samurai"
+        self.col = col
+        self.row = row
+        self.facing = "S"
+        self.frame = 0
+        self.anim = 0.0
+        self.cd = 0.0
+        self.damage = 9
+        self.range = 1.4
+
+    def update(self, dt: float, player: Player, enemies: list[Enemy], is_walkable_fn) -> list[tuple[Enemy, int]]:
+        """Returns hits as (enemy, damage) for the caller to apply."""
+        hits: list[tuple[Enemy, int]] = []
+        self.cd = max(0.0, self.cd - dt)
+        target = None
+        if enemies:
+            en = min(enemies, key=lambda e: math.hypot(e.col - self.col, e.row - self.row))
+            if math.hypot(en.col - self.col, en.row - self.row) <= 6.0:
+                target = en
+        if target is not None:
+            dc, dr = target.col - self.col, target.row - self.row
+            dist = math.hypot(dc, dr) or 1.0
+            self.facing = vec_to_iso_facing(dc, dr)
+            if dist > self.range * 0.85:
+                self._step(dc / dist, dr / dist, 2.6 * dt, is_walkable_fn)
+            elif self.cd <= 0:
+                self.cd = 1.2
+                hits.append((target, self.damage))
+        else:
+            dc, dr = player.col - self.col, player.row - self.row
+            dist = math.hypot(dc, dr)
+            if dist > 2.5:
+                self._step(dc / dist, dr / dist, 3.4 * dt, is_walkable_fn)
+        self.anim += dt
+        if self.anim > 0.14:
+            self.anim = 0.0
+            self.frame = (self.frame + 1) % 4
+        return hits
+
+    def _step(self, ux: float, uy: float, step: float, is_walkable_fn):
+        if is_walkable_fn(self.col + ux * step, self.row):
+            self.col += ux * step
+        if is_walkable_fn(self.col, self.row + uy * step):
+            self.row += uy * step

@@ -24,27 +24,28 @@ No Docker? Any static server works: `cd web && python3 -m http.server 8080`.
 | Key | Action |
 | --- | --- |
 | Arrows / WASD | Move (two keys together walk along the floor grid) |
-| Space / F / J | Strike |
-| Z / X | Throw shuriken |
-| Shift / K | Jump (clears one tile of water or pit) |
-| E / L | Use key, rope or amulet next to a gate, chasm or seal |
-| Q / Tab | Change weapon |
-| P / Esc | Pause |
+| Space | Jump (costs stamina; clears water, pits and stepping stones) |
+| J / Enter / left click | Strike (costs stamina; a parry opens a katana riposte) |
+| L (hold) | Guard. Blocks frontal hits and drains stamina |
+| K / right click | Throw shuriken or use an apple |
+| 1 / Tab | Change weapon |
+| 2 / Q | Change active item |
+| E | Talk to a nearby character. Answer Y or N in dialogue |
+| S / F | Spare or finish Kunitoki when he falters (Act III) |
+| P | Auto-play (A* route, weapons, dialogue). Disabled on Shinobi and Shogun |
+| 1 2 3 4 (title) | Difficulty: Novice, Ronin, Shinobi, Shogun |
+| C | Switch control scheme (pause menu) |
 | M | Mute |
-| Enter | Start / continue |
+| Esc | Pause |
 
-Touch buttons appear automatically on phones and tablets.
+## The four Acts
 
-## The six stages
+1. **The Island of Lin-Fen** - the ruined shrine coast, bamboo and river paths, the Iron Warden.
+2. **The Palace Gardens & Dungeons** - cherry gardens, the Palace and Dungeon gates, prisoners to free, and Kikuno's offer of help.
+3. **Shogun Kunitoki's Inner Keep** - dark halls, rain, levers, and the Shogun, who can be spared or finished.
+4. **The Ancestors' Shrine** - torii, the Scroll Cave, the Gorge Gate and the Bound Spirit, in fog.
 
-1. **The Ashen Plains** - find the key, jump the river stones, open the gate.
-2. **The Whispering Forest** - fetch the woodcutter's rope and bridge the ravine.
-3. **Garden of the Moon Gate** - archers, a lake with a torch island, a locked gate.
-4. **The Catacombs** - dark rooms, timed spikes, pits; the torch lights your way.
-5. **The Shogun's Keep** - claim the jade amulet beyond the pit and the keep key.
-6. **The Hall of Shadows** - break the jade seal and defeat Kurokage the Shogun.
-
-Weapons: fists, bo staff, nunchaku, katana. Apples restore energy. You have three lives.
+Weapons are realistic and differ in reach, speed and damage: tanto, katana, nunchaku, bo staff, kusarigama and naginata. Heavier blades are slower but hit harder, and some cause bleeding or stagger. Stamina limits attacks, jumps and guarding. Your ending depends on whether you spared Kunitoki and on your honour.
 
 ## Debug URL
 

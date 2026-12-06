@@ -56,7 +56,7 @@ def draw_hud(surf: pygame.Surface, player, screen_data, sprites, font_sm, font_m
     surf.blit(font_sm.render(f"SCORE: {player.score:06d}  [{control_mode}]", True, C64_CYAN), (744, y0 + 70))
 
 
-def draw_title_screen(surf: pygame.Surface, t: float, font_lg, font_md, font_sm):
+def draw_title_screen(surf: pygame.Surface, t: float, font_lg, font_md, font_sm, difficulty: str = "ronin", names=None):
     surf.fill((10, 12, 22))
     # Animated moon & bamboo silhouettes
     moon_y = 140 + int(math.sin(t * 0.8) * 6)
@@ -68,7 +68,14 @@ def draw_title_screen(surf: pygame.Surface, t: float, font_lg, font_md, font_sm)
     title = font_lg.render("THE LAST NINJA: LIN-FEN", True, GOLD)
     sub = font_md.render("2.5D HD Isometric Action-Adventure (C64 Tribute)", True, C64_CYAN)
     prompt = font_md.render("Press [ENTER] or [SPACE] to Begin", True, C64_WHITE if int(t * 2) % 2 == 0 else C64_YELLOW)
-    controls = font_sm.render("WASD/Arrows: Move | Space: Jump | J/Click: Attack | K/RClick: Use Item | Esc: Pause | M: Mute", True, C64_LIGHT_GRAY)
+    controls = font_sm.render("WASD/Arrows: Move | Space: Jump | J/Click: Attack | L: Block | K/RClick: Item | E: Talk | Esc: Pause", True, C64_LIGHT_GRAY)
+    names = names or {}
+    diff_line = "   ".join(
+        (f"[{i + 1}] {names[k]}" if k in names else f"[{i + 1}]") for i, k in enumerate(["novice", "ronin", "shinobi", "shogun"]))
+    diff_txt = font_sm.render(f"Difficulty (press 1-4):  {diff_line}", True, C64_WHITE)
+    chosen = font_sm.render(f"Selected: {names.get(difficulty, difficulty)}", True, GOLD)
+    surf.blit(diff_txt, (SCREEN_WIDTH // 2 - diff_txt.get_width() // 2, 450))
+    surf.blit(chosen, (SCREEN_WIDTH // 2 - chosen.get_width() // 2, 476))
 
     surf.blit(title, (SCREEN_WIDTH // 2 - title.get_width() // 2, 250))
     surf.blit(sub, (SCREEN_WIDTH // 2 - sub.get_width() // 2, 315))
@@ -135,14 +142,39 @@ def draw_revive_screen(surf: pygame.Surface, player, font_lg, font_md, font_sm):
     surf.blit(t3, (SCREEN_WIDTH // 2 - t3.get_width() // 2, 330))
 
 
-def draw_end_screen(surf: pygame.Surface, victory: bool, player, font_lg, font_md, font_sm):
+def draw_end_screen(surf: pygame.Surface, victory: bool, player, font_lg, font_md, font_sm,
+                    ending_title: str | None = None, ending_lines: list[str] | None = None):
     surf.fill((12, 10, 18))
-    title = font_lg.render("VICTORY! KOGA SCROLL RECLAIMED" if victory else "FALLEN IN BATTLE", True, GOLD if victory else C64_RED)
+    title_text = ending_title or ("VICTORY! THE BINDING IS BROKEN" if victory else "FALLEN IN BATTLE")
+    title = font_lg.render(title_text, True, GOLD if victory else C64_RED)
     sub = font_md.render(f"Final Score: {player.score}  |  Bushido Honor: {player.honor}%", True, C64_CYAN)
+    surf.blit(title, (SCREEN_WIDTH // 2 - title.get_width() // 2, 150))
+    surf.blit(sub, (SCREEN_WIDTH // 2 - sub.get_width() // 2, 220))
+    y = 280
+    for line in ending_lines or []:
+        t = font_sm.render(line, True, C64_WHITE)
+        surf.blit(t, (SCREEN_WIDTH // 2 - t.get_width() // 2, y))
+        y += 24
     hint = font_sm.render("Press [ENTER] to Play Again or [ESC] to Quit", True, C64_WHITE)
-    surf.blit(title, (SCREEN_WIDTH // 2 - title.get_width() // 2, 230))
-    surf.blit(sub, (SCREEN_WIDTH // 2 - sub.get_width() // 2, 300))
-    surf.blit(hint, (SCREEN_WIDTH // 2 - hint.get_width() // 2, 380))
+    surf.blit(hint, (SCREEN_WIDTH // 2 - hint.get_width() // 2, max(y + 30, 420)))
+
+
+def draw_dialog(surf: pygame.Surface, speaker: str, lines: list[str], index: int, font_md, font_sm, prompt: str | None):
+    """Bottom dialogue box. Shows one line at a time; the last line may carry a yes/no prompt."""
+    box = pygame.Rect(40, VIEW_HEIGHT_DIALOG_Y, SCREEN_WIDTH - 80, 124)
+    panel = pygame.Surface((box.w, box.h), pygame.SRCALPHA)
+    panel.fill((14, 16, 24, 230))
+    surf.blit(panel, box.topleft)
+    pygame.draw.rect(surf, GOLD, box, 2)
+    surf.blit(font_md.render(speaker, True, GOLD), (box.x + 16, box.y + 10))
+    surf.blit(font_sm.render(lines[index], True, C64_WHITE), (box.x + 16, box.y + 44))
+    if prompt and index == len(lines) - 1:
+        surf.blit(font_sm.render(prompt, True, C64_CYAN), (box.x + 16, box.y + 76))
+    else:
+        surf.blit(font_sm.render("[ENTER] continue", True, C64_LIGHT_GRAY), (box.x + 16, box.y + 92))
+
+
+VIEW_HEIGHT_DIALOG_Y = SCREEN_HEIGHT - 150
 
 
 def draw_controls_corner(surf: pygame.Surface, font_sm):
@@ -153,9 +185,10 @@ def draw_controls_corner(surf: pygame.Surface, font_sm):
         "Enter / J: Attack",
         "K / R-Click: Use Item",
         "1/Tab: Weapon | 2/Q: Item",
-        "P: A* Auto-Play | M: Mute | Esc: Pause",
+        "L: Block | E: Talk | P: A* Auto-Play",
+        "M: Mute | Esc: Pause",
     ]
-    box_w, box_h = 228, 126
+    box_w, box_h = 228, 144
     x0, y0 = SCREEN_WIDTH - box_w - 12, 12
     panel = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
     panel.fill((14, 16, 24, 185))

@@ -1,5 +1,38 @@
 # Changelog
 
+## Deployment: story plan v2, M2 to M7 (2026-12-06)
+
+Branch `full/deploy`. Plan: `docs/plans/story-plan-v2-2026-12-06.md`, section 9 lists what was verified.
+
+### Combat
+- Realistic weapon table in `src/engine/constants.py`: tanto, katana, nunchaku, bo staff, kusarigama and naginata, each with its own reach, speed, damage and special effects.
+- A katana parry opens a riposte that does double damage. Some weapons cause bleeding or stagger, and the naginata pulls enemies in.
+- Timed parry window per difficulty, a guard (hold L) that blocks frontal hits, and stamina for attacks, jumps and guarding.
+
+### Difficulty
+- Four levels (Novice, Ronin, Shinobi, Shogun) chosen on the title screen with keys 1 to 4. Auto-play is disabled on Shinobi and Shogun.
+
+### Graphics and architecture
+- New `src/engine/backdrop.py`: a parallax backdrop per Act.
+- Rain in Act III, fog in Act IV, and darkness in the dark caves.
+- Crouch and death frames, a Bound Spirit figure, and new cave, gorge and icon tiles.
+
+### Story and stages
+- Act IV, The Ancestors' Shrine: 12 screens with a Gorge Gate, the Scroll Cave, and the Bound Spirit as the boss.
+- Act II: Kikuno offers help (Y or N) and prisoners can be freed as allies, up to three. Act I is unchanged.
+- Act III: Kunitoki can be spared or finished when he falters.
+- Endings: "The Binding Is Broken" if you spared Kunitoki and your honour is 50 or more, otherwise "The Keeper of the Dead".
+- Dialogue is opened with E.
+
+### Fixes found during autoplay verification
+- Autopilot skips unreachable items instead of pushing into walls.
+- Arrivals never land on a hazard or inside an exit trigger, and exits trigger at 0.6 tiles.
+- Level data: items moved off props, a stone path added to the Act IV north gap, and a bridge connected.
+
+### Verification
+- 19 unit tests pass. The headless autopilot finishes the four-Act campaign to VICTORY in about 231 s of game time.
+- Not verified: frame time, parry rate, the honour ending in play, and visual review by a person.
+
 ## Edo-era tribute upgrade (three-Act campaign)
 
 A summary of what changed, for anyone picking this code up.

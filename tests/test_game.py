@@ -13,6 +13,7 @@ from src.engine.constants import GRID_COLS, GRID_ROWS  # noqa: E402
 from src.engine.pathfinding import find_path  # noqa: E402
 from src.world.levels import build_act, NUM_ACTS  # noqa: E402
 
+
 OPP = {"N": "S", "S": "N", "E": "W", "W": "E"}
 
 
@@ -114,6 +115,102 @@ class LaunchTests(unittest.TestCase):
             g.update_play(1 / 60)
             g.draw_play()
         self.assertIn(g.state, ("PLAY", "REVIVE"))
+
+
+class WeaponAndDifficultyTests(unittest.TestCase):
+    def test_weapon_table_has_realistic_fields(self):
+        from src.engine.constants import WEAPONS
+        for name, w in WEAPONS.items():
+            for key in ("damage", "range", "cooldown", "lethal", "bleed", "stagger", "pull", "riposte", "name"):
+                self.assertIn(key, w, f"{name} missing {key}")
+            self.assertGreater(w["cooldown"], 0)
+        # Heavy blades are slower and hit harder than the short blade
+        self.assertGreater(WEAPONS["katana"]["damage"], WEAPONS["tanto"]["damage"])
+        self.assertGreater(WEAPONS["katana"]["cooldown"], WEAPONS["tanto"]["cooldown"])
+        self.assertTrue(WEAPONS["katana"]["riposte"])
+        self.assertGreater(WEAPONS["naginata"]["range"], WEAPONS["katana"]["range"])
+
+    def test_difficulty_levels_are_ordered(self):
+        from src.engine.constants import DIFFICULTY
+        order = ["novice", "ronin", "shinobi", "shogun"]
+        windows = [DIFFICULTY[k]["parry_window"] for k in order]
+        dmg = [DIFFICULTY[k]["dmg_mult"] for k in order]
+        self.assertEqual(windows, sorted(windows, reverse=True))  # tighter parry window at higher levels
+        self.assertEqual(dmg, sorted(dmg))                         # more damage at higher levels
+        self.assertFalse(DIFFICULTY["shinobi"]["autoplay"])
+        self.assertFalse(DIFFICULTY["shogun"]["autoplay"])
+
+    def test_timed_parry_window(self):
+        from src.entities.actors import Enemy
+        Enemy.PARRY_WINDOW = 0.3
+        e = Enemy("samurai", 5, 5)
+        e.windup = 0.5
+        self.assertFalse(e.try_parry())  # too early
+        e.windup = 0.2
+        self.assertTrue(e.try_parry())   # inside the window
+
+
+class NpcAndEndingTests(unittest.TestCase):
+    def test_kikuno_and_prisoners_exist(self):
+        act2 = build_act(2)
+        npcs = [n for sc in act2.screens.values() for n in sc.npcs]
+        self.assertTrue(any(n.name == "Kikuno" and n.choice for n in npcs))
+        self.assertGreaterEqual(sum(1 for n in npcs if n.kind == "prisoner"), 2)
+
+    def test_act_four_is_final_and_act_three_is_not(self):
+        self.assertTrue(build_act(4).final)
+        self.assertFalse(build_act(3).final)
+        self.assertEqual(NUM_ACTS, 4)
+
+    def test_endings_depend_on_spare_and_honour(self):
+        import main
+        g = main.Game()
+        g.flags.add("spared")
+        g.player.honor = 60
+        self.assertEqual(g._choose_ending()[0], "THE BINDING IS BROKEN")
+        g.player.honor = 20
+        self.assertEqual(g._choose_ending()[0], "THE KEEPER OF THE DEAD")
+        g.flags.discard("spared")
+        g.player.honor = 90
+        self.assertEqual(g._choose_ending()[0], "THE KEEPER OF THE DEAD")
+
+    def test_freeing_prisoners_adds_allies_up_to_limit(self):
+        import main
+        g = main.Game()
+        act2 = build_act(2)
+        g.load_act(2)
+        sc = g.world[(1, 2)] if False else g.current_screen()
+        for n in [n for s in g.world.values() for n in s.npcs if n.kind == "prisoner"]:
+            g._interact(n)
+        self.assertLessEqual(len(g.allies), main.MAX_ALLIES)
+        self.assertGreaterEqual(len(g.allies), 1)
+
+
+class ObjectPlacementTests(unittest.TestCase):
+    def test_no_item_sits_on_a_blocking_prop(self):
+        from main import BLOCKING_PROPS
+        for n in range(1, NUM_ACTS + 1):
+            for key, sc in build_act(n).screens.items():
+                blocked = {(pc, pr) for ptype, pc, pr in sc.props if ptype in BLOCKING_PROPS}
+                for it in sc.items:
+                    self.assertNotIn((int(it.col), int(it.row)), blocked,
+                                     f"Act {n} {key}: {it.kind} placed inside a blocking prop")
+
+
+class ExitSafetyTests(unittest.TestCase):
+    def test_no_exit_lands_on_a_hazard_tile(self):
+        from main import HAZARD_TILES
+        from src.engine.constants import GRID_COLS, GRID_ROWS
+        entry = {"E": (0, 5), "W": (GRID_COLS - 1, 5), "S": (5, 0), "N": (5, GRID_ROWS - 1)}
+        for n in range(1, NUM_ACTS + 1):
+            world = build_act(n).screens
+            for key, sc in world.items():
+                for d, tgt in sc.exits.items():
+                    c, r = entry[d]
+                    # the cell on the far side of the exit gap, where the hero arrives
+                    ec, er = {"E": (0, 5), "W": (GRID_COLS - 1, 5), "S": (5, 0), "N": (5, GRID_ROWS - 1)}[d]
+                    tile = world[tgt].tiles[er][ec]
+                    self.assertNotIn(tile, HAZARD_TILES, f"Act {n}: {key}->{tgt} arrives on {tile}")
 
 
 if __name__ == "__main__":

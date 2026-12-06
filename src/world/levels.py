@@ -11,7 +11,7 @@ Bosses drop the Ninja Seal when defeated; collecting the seal ends the act.
 """
 
 from src.engine.constants import GRID_COLS, GRID_ROWS
-from src.entities.actors import Enemy
+from src.entities.actors import Enemy, Npc
 
 
 class WorldItem:
@@ -48,6 +48,8 @@ class ScreenData:
         self.shrine_locked: bool = False
         self.gates: list[Gate] = []
         self.plates: list[tuple[int, int, str]] = []  # (col, row, flag)
+        self.npcs: list[Npc] = []
+        self.dark: int = 0  # extra darkness overlay strength (0-255), for caves and nights
 
 
 class Act:
@@ -199,7 +201,7 @@ def build_act_one_screens() -> dict[tuple[int, int], ScreenData]:
     _props(s6, [("fire", 4, 4), ("fire", 8, 4), ("fire", 4, 8), ("bamboo", 2, 9)])
     s6.lights.extend([(4, 4), (8, 4), (4, 8)])
     _enemies(s6, [("guardian", 6.0, 6.0), ("archer", 10.0, 2.0)])
-    _items(s6, [("apple", 2.5, 2.5)])
+    _items(s6, [("apple", 2.5, 2.5), ("tanto", 9.0, 9.0)])
     screens[(1, 1)] = s6
 
     s7 = _mk((0, 1), "Sacred Shrine Gate", "Bamboo Wilderness", {"E": (1, 1), "S": (0, 2)})
@@ -261,7 +263,7 @@ def build_act_two_screens() -> dict[tuple[int, int], ScreenData]:
     _fill(a.tiles, "gravel")
     _props(a, [("cherry", 2, 2), ("cherry", 8, 3), ("cherry", 3, 8), ("ishidoro", 6, 6)])
     a.lights.append((6, 6))
-    _items(a, [("fragment", 3.5, 8.5)])
+    _items(a, [("fragment", 1.5, 8.5)])  # was under the cherry at (3,8)
     _enemies(a, [("archer", 8.0, 7.0)])
     s[(0, 0)] = a
 
@@ -270,7 +272,7 @@ def build_act_two_screens() -> dict[tuple[int, int], ScreenData]:
     _rect(b, "stone", 0, 6, GRID_COLS - 1, 6)
     _props(b, [("cherry", 5, 2), ("cherry", 9, 9), ("ishidoro", 3, 4), ("ishidoro", 8, 4)])
     b.lights.extend([(3, 4), (8, 4)])
-    _items(b, [("fragment", 8.5, 2.5)])
+    _items(b, [("fragment", 8.5, 2.5), ("nunchaku", 6.5, 9.5)])
     _enemies(b, [("samurai", 6.0, 8.0), ("archer", 9.5, 9.0)])
     s[(1, 0)] = b
 
@@ -287,8 +289,15 @@ def build_act_two_screens() -> dict[tuple[int, int], ScreenData]:
     _fill(d.tiles, "stone")
     _props(d, [("ishidoro", 2, 2), ("ishidoro", 9, 2), ("ishidoro", 2, 9), ("ishidoro", 9, 9), ("cherry", 6, 4)])
     d.lights.extend([(2, 2), (9, 2), (2, 9), (9, 9)])
-    _items(d, [("apple", 6.0, 6.0)])
+    _items(d, [("apple", 6.0, 6.0), ("kusarigama", 2.5, 8.5)])
     _enemies(d, [("samurai", 7.0, 4.0), ("shadow_ninja", 3.0, 8.0)])
+    d.npcs.append(Npc("geisha", 5.5, 4.5, "Kikuno", [
+        "Armakuni. Sit. You have blood on your sleeve.",
+        "The palace patrols change at the second bell. I know",
+        "the times because my guests tell me everything.",
+        "The Koga prisoners are kept in the dungeon hall.",
+        "I will give you the palace plans. In return, free them.",
+    ], choice=("Will you free the prisoners? [Y] Yes  [N] No", "prisoners_quest", 5, "refused", -5)))
     s[(3, 0)] = d
 
     e = _mk((3, 1), "Shrine of Keys", "Cherry Gardens", {"N": (3, 0)})
@@ -317,6 +326,8 @@ def build_act_two_screens() -> dict[tuple[int, int], ScreenData]:
     _items(g, [("apple", 3.0, 9.0)])
     _enemies(g, [("shadow_ninja", 4.0, 4.0), ("archer", 8.0, 8.0), ("guardian", 6.0, 6.0)])
     _gate(g, [(10, 5), (10, 6)], "gate_stone", "VAULT GATE (key)", need_items={"key": 1})
+    g.npcs.append(Npc("prisoner", 2.5, 4.5, "Prisoner", ["Ninja of Lin-Fen! Break these chains!"]))
+    g.npcs.append(Npc("prisoner", 9.5, 9.0, "Prisoner", ["Hurry, the guards are coming back."]))
     s[(2, 2)] = g
 
     h = _mk((3, 2), "Hall of Blades", "Palace Dungeons", {"W": (2, 2)})
@@ -385,6 +396,7 @@ def build_act_three_screens() -> dict[tuple[int, int], ScreenData]:
     _fill(b.tiles, "stone")
     _props(b, [("castle_wall", 2, 2), ("castle_wall", 8, 9), ("torii", 5, 5)])
     _enemies(b, [("archer", 3.0, 3.0), ("archer", 9.0, 3.0), ("guardian", 6.0, 8.0)])
+    _items(b, [("naginata", 9.0, 9.0)])
     s[(1, 0)] = b
 
     c = _mk((2, 0), "Moat Bridge", "Kunitoki's Keep", {"W": (1, 0), "E": (3, 0), "S": (2, 1)})
@@ -436,7 +448,7 @@ def build_act_three_screens() -> dict[tuple[int, int], ScreenData]:
     _fill(h.tiles, "wood_floor")
     _props(h, [("house", 2, 2), ("fire", 7, 7)])
     h.lights.append((7, 7))
-    _items(h, [("fragment", 9.0, 9.0)])
+    _items(h, [("fragment", 9.0, 9.0), ("tanto", 2.5, 9.0)])
     _enemies(h, [("archer", 5.0, 5.0)])
     s[(0, 1)] = h
 
@@ -473,6 +485,119 @@ def build_act_three_screens() -> dict[tuple[int, int], ScreenData]:
     return s
 
 
+# ================================================================== ACT IV
+def build_act_four_screens() -> dict[tuple[int, int], ScreenData]:
+    """ACT IV: The Ancestors' Shrine.
+
+    Stages: Torii Path (0,0)-(3,0) -> Fragment Shelf and Lower Cave (0,1),(0,2) ->
+    Scroll Cave (2,1) -> Gorge Edge (2,2) behind the Gorge Gate (1 fragment) ->
+    Spirit Shrine (3,2), the Bound Spirit.
+    Dark caves carry an extra darkness overlay; the gorge is a fall hazard.
+    """
+    s = {}
+
+    a = _mk((0, 0), "Torii Foot", "Ancestors' Shrine", {"E": (1, 0), "S": (0, 1)})
+    _fill(a.tiles, "stone")
+    _props(a, [("torii", 3, 2), ("torii", 8, 2), ("cherry", 2, 8), ("ishidoro", 9, 8)])
+    a.lights.append((9, 8))
+    _enemies(a, [("archer", 8.0, 6.0), ("shadow_ninja", 3.0, 6.0)])
+    s[(0, 0)] = a
+
+    b = _mk((1, 0), "Torii Path I", "Ancestors' Shrine", {"W": (0, 0), "E": (2, 0)})
+    _fill(b.tiles, "stone")
+    _rect(b, "gravel", 0, 5, GRID_COLS - 1, 6)
+    _props(b, [("torii", 2, 3), ("torii", 6, 3), ("torii", 10, 3)])
+    _enemies(b, [("shadow_ninja", 5.0, 8.0), ("shadow_ninja", 8.0, 8.5)])
+    _items(b, [("apple", 4.0, 9.0)])
+    s[(1, 0)] = b
+
+    c = _mk((2, 0), "Torii Path II", "Ancestors' Shrine", {"W": (1, 0), "E": (3, 0)})
+    _fill(c.tiles, "stone")
+    _rect(c, "gravel", 0, 5, GRID_COLS - 1, 6)
+    _props(c, [("torii", 3, 2), ("torii", 8, 2), ("cherry", 9, 9)])
+    _enemies(c, [("guardian", 6.0, 8.0), ("archer", 9.0, 3.0)])
+    s[(2, 0)] = c
+
+    d = _mk((3, 0), "Ridge Shrine", "Ancestors' Shrine", {"W": (2, 0), "S": (3, 1)})
+    _fill(d.tiles, "tatami")
+    _props(d, [("palace", 4, 6), ("ishidoro", 1, 1), ("ishidoro", 10, 1)])
+    d.lights.extend([(1, 1), (10, 1)])
+    _items(d, [("apple", 9.0, 9.0)])
+    _enemies(d, [("samurai", 7.0, 3.0)])
+    s[(3, 0)] = d
+
+    e = _mk((3, 1), "Offering Hall", "Ancestors' Shrine", {"N": (3, 0)})
+    _fill(e.tiles, "wood_floor")
+    _props(e, [("fire", 3, 3), ("fire", 8, 3)])
+    e.lights.extend([(3, 3), (8, 3)])
+    _items(e, [("fragment", 9.0, 9.0)])
+    _enemies(e, [("shadow_ninja", 5.0, 5.0)])
+    s[(3, 1)] = e
+
+    f = _mk((2, 1), "Scroll Cave", "Ancestors' Shrine", {"W": (1, 1), "S": (2, 2)})
+    _fill(f.tiles, "cave")
+    f.dark = 140
+    _props(f, [("ishidoro", 4, 4), ("ishidoro", 8, 7)])
+    f.lights.extend([(4, 4), (8, 7)])
+    _items(f, [("apple", 2.5, 2.5), ("tanto", 9.0, 2.0)])
+    _enemies(f, [("shadow_ninja", 5.0, 3.0), ("shadow_ninja", 8.0, 8.0), ("archer", 3.0, 8.0)])
+    s[(2, 1)] = f
+
+    g = _mk((1, 1), "Cave Hall", "Ancestors' Shrine", {"E": (2, 1), "W": (0, 1), "S": (1, 2)})
+    _fill(g.tiles, "cave")
+    g.dark = 110
+    _props(g, [("castle_wall", 3, 3), ("castle_wall", 8, 8)])
+    _enemies(g, [("archer", 8.0, 2.0), ("guardian", 5.0, 6.0)])
+    s[(1, 1)] = g
+
+    h = _mk((0, 1), "Fragment Shelf", "Ancestors' Shrine", {"N": (0, 0), "E": (1, 1), "S": (0, 2)})
+    _fill(h.tiles, "wood_floor")
+    _props(h, [("house", 2, 2), ("ishidoro", 7, 7)])
+    h.lights.append((7, 7))
+    _items(h, [("fragment", 8.5, 8.5), ("apple", 3.0, 8.0)])
+    _enemies(h, [("archer", 4.0, 4.0)])
+    s[(0, 1)] = h
+
+    i = _mk((0, 2), "Lower Cave", "Ancestors' Shrine", {"N": (0, 1), "E": (1, 2)})
+    _fill(i.tiles, "cave")
+    i.dark = 130
+    _enemies(i, [("shadow_ninja", 6.0, 6.0), ("guardian", 3.0, 8.0)])
+    s[(0, 2)] = i
+
+    j = _mk((1, 2), "Dark Pool", "Ancestors' Shrine", {"N": (1, 1), "W": (0, 2), "E": (2, 2)})
+    _fill(j.tiles, "cave")
+    j.dark = 120
+    _rect(j, "water", 3, 2, 8, 4)
+    for c in range(3, 9):
+        j.tiles[6][c] = "stepping"  # causeway across the pool
+    _enemies(j, [("archer", 9.0, 9.0)])
+    s[(1, 2)] = j
+
+    k = _mk((2, 2), "Gorge Edge", "Ancestors' Shrine", {"N": (2, 1), "W": (1, 2), "E": (3, 2)})
+    _fill(k.tiles, "stone")
+    _rect(k, "gorge", 4, 0, 7, GRID_ROWS - 1)
+    _rect(k, "stone", 5, 0, 6, 4)  # stone path from the north gap down to the bridge
+    _rect(k, "bridge", 4, 5, 7, 6)
+    k.dark = 60
+    _props(k, [("torii", 2, 2), ("ishidoro", 9, 2)])
+    k.lights.append((9, 2))
+    _enemies(k, [("shadow_ninja", 2.5, 8.0), ("samurai", 8.5, 8.5)])
+    _gate(k, [(10, 5), (10, 6)], "gate_stone", "GORGE GATE (1 fragment)", need_items={"fragment": 1})
+    s[(2, 2)] = k
+
+    m = _mk((3, 2), "Spirit Shrine", "Ancestors' Shrine", {"W": (2, 2)})
+    _fill(m.tiles, "stone")
+    _props(m, [("torii", 5, 1), ("fire", 2, 3), ("fire", 9, 3)])
+    m.lights.extend([(2, 3), (9, 3)])
+    m.dark = 80
+    _enemies(m, [("spirit", 7.5, 6.0)])
+    s[(3, 2)] = m
+
+    for sc in s.values():
+        _border(sc, "pine")
+    return s
+
+
 # ---------------------------------------------------------------- campaign
 ACT_CRAWLS = {
     1: [
@@ -504,13 +629,24 @@ ACT_CRAWLS = {
     3: [
         "ACT III: SHOGUN KUNITOKI'S INNER KEEP",
         "",
-        "The final ascent. Lever towers unbar the moat bridge",
-        "and the inner gate. Kunitoki waits on the throne.",
+        "Lever towers unbar the moat bridge and the inner gate.",
+        "Kunitoki waits on the throne, the Koga Scrolls at his",
+        "side. He binds the dead of Lin-Fen to his will.",
         "",
-        "The Koga Scrolls bind the spirits of the clan to his",
-        "will. Only the Shogun's death can break the binding.",
+        "You may spare him when he falls. Mercy has a price.",
         "",
         "Press [SPACE] or [ENTER] to climb the keep...",
+    ],
+    4: [
+        "ACT IV: THE ANCESTORS' SHRINE",
+        "",
+        "Behind the torii gates the mountain shrine holds the",
+        "spirit of the first Lin-Fen master, bound by the scrolls.",
+        "Cross the caves and the gorge, and face the Bound Spirit.",
+        "",
+        "Break the binding, or destroy what is bound.",
+        "",
+        "Press [SPACE] or [ENTER] to climb the mountain...",
     ],
 }
 
@@ -524,11 +660,14 @@ def build_act(number: int) -> Act:
                    ACT_CRAWLS[2], (3, 2), False)
     if number == 3:
         return Act(3, "Act III: Shogun Kunitoki's Inner Keep", build_act_three_screens(), (0, 0), (6.0, 9.5),
-                   ACT_CRAWLS[3], (3, 2), True)
+                   ACT_CRAWLS[3], (3, 2), False)
+    if number == 4:
+        return Act(4, "Act IV: The Ancestors' Shrine", build_act_four_screens(), (0, 0), (6.0, 9.5),
+                   ACT_CRAWLS[4], (3, 2), True)
     raise ValueError(f"unknown act {number}")
 
 
-NUM_ACTS = 3
+NUM_ACTS = 4
 
 
 def build_act_one() -> dict[tuple[int, int], ScreenData]:
