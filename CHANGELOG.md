@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06 — Planning
+
+- Added `docs/plans/story-plan-2026-12-06.md`: a proposed story, cast and act arcs, graphics and lighting pass, combat and difficulty changes, stealth, and a six-milestone plan.
+- Status: proposal only. No game code changed for this entry. Awaiting approval of the plan before implementation.
+
 ## Edo-era tribute upgrade (three-Act campaign)
 
 A summary of what changed, for anyone picking this code up.
