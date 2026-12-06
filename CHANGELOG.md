@@ -1,5 +1,12 @@
 # Changelog
 
+## One-file launcher and docs refresh (2026-12-06)
+
+- New `play.py`: checks Python 3.10+, installs pygame from `requirements.txt` if missing, runs the tests, and starts the game. Modes: `python play.py` (start), `--test` (tests, then start), `--check` (tests only), `--setup` (install only).
+- New `requirements.txt` pins `pygame==2.6.1`.
+- README: quick start for `play.py`, current controls, four-Act summary, and a project layout. The Docker and web instructions were removed because they describe the old browser build.
+- `run.py`, `web/`, `Dockerfile`, `docker-compose.yml` and `nginx.conf` are kept as the legacy browser build and are not used by the Lin-Fen game.
+
 ## Deployment: story plan v2, M2 to M7 (2026-12-06)
 
 Branch `full/deploy`. Plan: `docs/plans/story-plan-v2-2026-12-06.md`, section 9 lists what was verified.

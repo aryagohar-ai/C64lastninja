@@ -3,21 +3,19 @@
 A browser-playable isometric martial-arts adventure in the spirit of the Commodore 64 classic *The Last Ninja*.
 All code, sprites and music are original: canvas rendering at 320x200 with the C64 palette, a WebAudio SID-style synth, six stages and a boss.
 
-## Run it (Docker)
+## Quick start
 
-```bash
-docker compose up --build
-# then open http://localhost:8080
+Needs Python 3.10 or newer. From this folder:
+
+```
+python play.py            # installs pygame if missing, then starts the game
+python play.py --test     # run the unit tests first, then start the game
+python play.py --check    # install and run the tests only (no window)
+python play.py --setup    # install dependencies only
 ```
 
-or without compose:
-
-```bash
-docker build -t c64ninja .
-docker run --rm -p 8080:80 c64ninja
-```
-
-No Docker? Any static server works: `cd web && python3 -m http.server 8080`.
+Windows: `py play.py` also works. Dependencies are pinned in `requirements.txt` (pygame 2.6.1).
+Everything is drawn in code, so there are no external assets to download.
 
 ## Controls
 
@@ -47,14 +45,23 @@ No Docker? Any static server works: `cd web && python3 -m http.server 8080`.
 
 Weapons are realistic and differ in reach, speed and damage: tanto, katana, nunchaku, bo staff, kusarigama and naginata. Heavier blades are slower but hit harder, and some cause bleeding or stagger. Stamina limits attacks, jumps and guarding. Your ending depends on whether you spared Kunitoki and on your honour.
 
-## Debug URL
+## Debug keys
 
-`?stage=3&god=1` jumps to a stage in god mode (add `&room=b`, `&torch=1`, `&items=1`).
+Title screen: **1–4** sets difficulty. Pause menu: **C** switches control scheme, **R** restarts the current Act.
 
 ## Layout
 
 ```
-web/            static game (index.html, css/, js/)
-Dockerfile      nginx:alpine serving web/
-docker-compose.yml
+play.py              one-file launcher (setup, tests, start)
+main.py              game loop, campaign flow, combat, autopilot
+requirements.txt     pinned dependencies (pygame 2.6.1)
+src/engine/          sprites, backdrops, iso projection, A*, particles, constants
+src/entities/        player, enemies, allies, NPCs
+src/world/           the four Acts and their screen layouts
+src/ui/              title, story, HUD, minimap, dialogue, end screens
+src/audio/           procedural sound
+tests/               unit tests (python -m unittest discover -s tests)
+docs/plans/          dated story and design plans
+run.py, web/, Dockerfile, docker-compose.yml, nginx.conf
+                     legacy browser build (not the Lin-Fen game)
 ```
