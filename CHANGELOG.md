@@ -4,6 +4,7 @@
 
 - New `play.py`: checks Python 3.10+, installs pygame from `requirements.txt` if missing, runs the tests, and starts the game. Modes: `python play.py` (start), `--test` (tests, then start), `--check` (tests only), `--setup` (install only).
 - New `requirements.txt` pins `pygame==2.6.1`.
+- New `play.ps1`: a PowerShell wrapper that finds Python 3.10+ (`py -3` or `python`) and runs `play.py`. Supports `-Test` and `-Check`.
 - README: quick start for `play.py`, current controls, four-Act summary, and a project layout. The Docker and web instructions were removed because they describe the old browser build.
 - `run.py`, `web/`, `Dockerfile`, `docker-compose.yml` and `nginx.conf` are kept as the legacy browser build and are not used by the Lin-Fen game.
 

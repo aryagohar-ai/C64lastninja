@@ -14,7 +14,8 @@ python play.py --check    # install and run the tests only (no window)
 python play.py --setup    # install dependencies only
 ```
 
-Windows: `py play.py` also works. Dependencies are pinned in `requirements.txt` (pygame 2.6.1).
+Windows PowerShell: `.\play.ps1` (or `.\play.ps1 -Test` / `-Check`) does the same thing.
+Also works: `py play.py`. Dependencies are pinned in `requirements.txt` (pygame 2.6.1).
 Everything is drawn in code, so there are no external assets to download.
 
 ## Controls
